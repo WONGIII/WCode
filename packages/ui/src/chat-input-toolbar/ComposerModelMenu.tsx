@@ -13,7 +13,6 @@ import { ComposerProviderMenu } from "@/chat-input-toolbar/ComposerProviderMenu.
 import { CodexEffortSlider } from "@/chat-input-toolbar/CodexEffortSlider.js";
 import { useCodexEffortSliderSettings } from "@/hooks/useCodexEffortSliderSettings.js";
 import { setCodexEffortSliderSettings } from "@/lib/codexEffortSliderSettings.js";
-import { DropdownMenuItem } from "@/components/ui/dropdown-menu.js";
 import "@/chat-input-toolbar/composer-thought-slider.css";
 
 // 固定种子避免重渲染重新随机，让最高档气泡错峰流动而不影响模型选择状态。
@@ -318,10 +317,9 @@ export function ComposerModelMenu({
               </div>
             ) : (
               codexEnabled ? (
-                <DropdownMenuItem
-                  className="block px-2 py-2 focus:bg-transparent"
+                <div
+                  className="block px-2 py-2"
                   aria-disabled={sliderDisabled}
-                  onSelect={(event) => event.preventDefault()}
                 >
                   <CodexEffortSlider
                     heading={
@@ -352,7 +350,7 @@ export function ComposerModelMenu({
                     onValueChange={selectSliderValue}
                     onFastChange={(next) => setCodexEffortSliderSettings({ fastActive: next })}
                   />
-                </DropdownMenuItem>
+                </div>
               ) : (
                 <div className="px-2 py-2">
                   <ComposerEffortHeading

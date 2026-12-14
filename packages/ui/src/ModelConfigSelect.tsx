@@ -795,6 +795,14 @@ export const ModelConfigSelect = memo(function ModelConfigSelectComponent({
           collisionPadding={composerOptions ? 12 : undefined}
           align={contentAlign}
           side={contentSide}
+          // 触发器也是 Popover 的外部节点：默认 pointerdown 会先关、随后 click 又把它打开，
+          // 表现为“再点模型名关不掉”。把落在触发器里的 pointerdown 视为交互内部，交给触发器的
+          // click 正常切换 open/closed。
+          onPointerDownOutside={(event) => {
+            if (buttonRef.current?.contains(event.target as Node)) {
+              event.preventDefault();
+            }
+          }}
           onCloseAutoFocus={(event) => {
             if (!focusSelectorOnClose) {
               // Automations 没有聊天输入框可恢复；保留 Radix 默认行为，

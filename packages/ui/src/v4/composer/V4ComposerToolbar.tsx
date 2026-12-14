@@ -1385,7 +1385,9 @@ function V4ComposerModelControlsImpl({
           key={JSON.stringify([
             workspaceIdentity?.trim() || workspacePath,
             sessionId,
-            sessionConfigPending,
+            // 面板打开期间 draft 配置可能因调档而落定；把 sessionConfigPending 放进 key 会
+            // 卸载重建整个 Popover，表现为滑杆一动弹窗就刷新。关闭状态下仍按它重置。
+            activeConfigPicker === "model" ? null : sessionConfigPending,
           ])}
           modelGroups={modelSelectGroups}
           contentAlign="center"

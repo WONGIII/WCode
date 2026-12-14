@@ -34,7 +34,7 @@ export function resolveModelListUrl(baseUrl: string): string | null {
   } catch {
     return null;
   }
-  return /\/v\d+$/i.test(trimmed) ? `${trimmed}/models` : `${trimmed}/v1/models`;
+  return /\/v\d+(?:beta\d*)?$/i.test(trimmed) ? `${trimmed}/models` : `${trimmed}/v1/models`;
 }
 
 /**
@@ -74,6 +74,8 @@ export async function listProviderModels(
   if (api?.type === "anthropic-messages") {
     if (access.apiKey) headers["x-api-key"] = access.apiKey;
     headers["anthropic-version"] = "2023-06-01";
+  } else if (api?.type === "google-generative-ai" || api?.type === "google-interactions") {
+    if (access.apiKey) headers["x-goog-api-key"] = access.apiKey;
   } else if (access.apiKey) {
     headers.authorization = `Bearer ${access.apiKey}`;
   }
@@ -121,12 +123,18 @@ function parseModelListPayload(
   const models: ZCodeProviderListModelsResult["models"] = [];
 
   for (const entry of entries) {
+    const rawName =
+      typeof entry === "object" && entry !== null && typeof (entry as { name?: unknown }).name === "string"
+        ? (entry as { name: string }).name.trim()
+        : "";
+    // Google Generative AI 把模型 ID 放在 name 字段并带 models/ 前缀。
+    const normalizedName = rawName.startsWith("models/") ? rawName.slice("models/".length) : rawName;
     const id =
       typeof entry === "string"
         ? entry.trim()
         : typeof entry === "object" && entry !== null && typeof (entry as { id?: unknown }).id === "string"
           ? (entry as { id: string }).id.trim()
-          : "";
+          : normalizedName;
     if (!id || seen.has(id)) continue;
     seen.add(id);
     models.push({ id, alreadyAdded: alreadyAdded.has(id) });

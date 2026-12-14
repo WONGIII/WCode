@@ -1,3 +1,4 @@
+import type { ProviderApiType } from "@zcode/provider";
 import type { ZCodeProviderListModelsResult } from "@zcode/shared";
 
 /** 供应商 `GET {baseUrl}/models` 的通用响应形状（OpenAI / Anthropic 兼容）。 */
@@ -17,7 +18,7 @@ export interface ProviderModelListRequest {
   /** 已保存的供应商 API baseUrl（可能已带 /v1）。 */
   readonly baseUrl: string;
   /** 供应商协议类型，决定鉴权头与列表路径。 */
-  readonly apiType: "anthropic-messages" | "openai-chat-completions" | "openai-responses";
+  readonly apiType: ProviderApiType;
   readonly apiKey: string | null;
   readonly headers?: Readonly<Record<string, string>> | null;
 }
@@ -45,7 +46,7 @@ export function resolveModelListUrl(baseUrl: string): string | null {
     return null;
   }
 
-  return /\/v\d+$/i.test(trimmed) ? `${trimmed}/models` : `${trimmed}/v1/models`;
+  return /\/v\d+(?:beta\d*)?$/i.test(trimmed) ? `${trimmed}/models` : `${trimmed}/v1/models`;
 }
 
 /** 按协议类型生成鉴权头；Anthropic 用 x-api-key，OpenAI 兼容用 Bearer。 */
@@ -61,6 +62,13 @@ export function buildModelListHeaders(
       headers["x-api-key"] = request.apiKey;
     }
     headers["anthropic-version"] = "2023-06-01";
+  } else if (
+    request.apiType === "google-generative-ai" ||
+    request.apiType === "google-interactions"
+  ) {
+    if (request.apiKey) {
+      headers["x-goog-api-key"] = request.apiKey;
+    }
   } else if (request.apiKey) {
     headers.authorization = `Bearer ${request.apiKey}`;
   }
@@ -115,14 +123,17 @@ export function parseModelListPayload(
     }
 
     const item = entry as RawModelEntry;
-    const id = typeof item.id === "string" ? item.id.trim() : "";
+    const rawName =
+      pickString(item.name) ?? pickString(item.display_name) ?? pickString(item.displayName);
+    // Google Generative AI 把模型 ID 放在 name 字段并带 models/ 前缀；其余兼容实现仍用 id。
+    const normalizedName = rawName?.startsWith("models/") ? rawName.slice("models/".length) : rawName;
+    const id = (typeof item.id === "string" ? item.id.trim() : "") || normalizedName || "";
     if (!id || seen.has(id)) {
       continue;
     }
     seen.add(id);
 
-    const name =
-      pickString(item.name) ?? pickString(item.display_name) ?? pickString(item.displayName);
+    const name = normalizedName;
     models.push({
       id,
       ...(name ? { name } : {}),

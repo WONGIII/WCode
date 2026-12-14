@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from "react";
-import { CircleXIcon, SearchIcon } from "lucide-react";
+import { CircleXIcon, InfoIcon, SearchIcon } from "lucide-react";
 import { Input } from "@/components/ui/input.js";
 import { Button } from "@/components/ui/button.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
@@ -49,6 +49,8 @@ export interface ComposerModelOptions {
   modelsLabel: string;
   effortLabel: string;
   effortShortcutLabel?: string;
+  /** 档位为空时 Effort 标题、滑杆和入口无障碍名称共用的占位文案。 */
+  effortPlaceholderLabel: string;
   selectModelLabel: string;
   levels: readonly { value: string; label: string }[];
   value: string;
@@ -62,7 +64,8 @@ export function getComposerThoughtDisplay(options: ComposerModelOptions) {
     current && !isNoThoughtLevel(current)
       ? ((thinking.findIndex((level) => level.value === current.value) + 1) / thinking.length) * 100
       : 0;
-  return { label: current?.label ?? "—", progress };
+  // 档位为空：档位列表已知，当前值不在其中。列表未就绪（目录首次加载）不算空档位，不提示。
+  return { label: current?.label, empty: !current && options.levels.length > 0, progress };
 }
 
 export function isGlmHighspeedModel(name: string) {
@@ -77,7 +80,7 @@ export function ComposerThoughtIndicator({
   options: ComposerModelOptions;
   highspeed?: boolean;
 }) {
-  const { label, progress } = getComposerThoughtDisplay(options);
+  const { label, empty, progress } = getComposerThoughtDisplay(options);
   const codexSettings = useCodexEffortSliderSettings();
   const currentIndex = options.levels.findIndex((level) => level.value === options.value);
   const currentLevel = currentIndex >= 0 ? options.levels[currentIndex] : undefined;
@@ -100,16 +103,20 @@ export function ComposerThoughtIndicator({
           <path d="M14.4 2Q16 .2 15.8 2.5L15.1 8.5H20.5Q22 8.5 21 9.8L10.7 21.7Q9 23.4 9.2 21.2L10 14.2H4.2Q2.6 14.2 3.6 12.9L14.4 2Z" />
         </svg>
       ) : null}
-      <span
-        className={cn(
-          "shrink-0 text-foreground-subtle group-data-[composer-compact=true]/combined:hidden",
-          ultra && "codex-effort-trigger-effort",
-        )}
-        data-ultra={ultra || undefined}
-        data-composer-thought-label
-      >
-        {label}
-      </span>
+      {/* 原「—」看起来像已选档位；档位为空改为与自主模式同色的 i 图标，收起态与档位文字一起收起。 */}
+      {label !== undefined || empty ? (
+        <span
+          className={cn(
+            "shrink-0 text-foreground-subtle group-data-[composer-compact=true]/combined:hidden",
+            ultra && "codex-effort-trigger-effort",
+          )}
+          data-ultra={ultra || undefined}
+          data-composer-thought-label
+          data-composer-thought-empty={empty || undefined}
+        >
+          {empty ? <InfoIcon aria-hidden="true" className="size-3.5 text-icon-blue" /> : label}
+        </span>
+      ) : null}
       <span
         aria-hidden="true"
         data-testid="composer-thought-meter"
@@ -172,6 +179,10 @@ export function ComposerModelMenu({
   const currentGroupSelected = group?.key === selected?.key && Boolean(selected);
   const currentIndex = options.levels.findIndex((level) => level.value === options.value);
   const { label } = getComposerThoughtDisplay(options);
+  // 档位为空或浏览其他分组时没有当前档位：标题、无障碍文字显示占位文案，不画滑块。
+  // 旧版显示「—」且滑块停在首格，看起来像已选第一档。
+  const thoughtSelected = currentGroupSelected && label !== undefined;
+  const effortValue = thoughtSelected ? label : options.effortPlaceholderLabel;
   const catalogPending = groups.length === 0 && Boolean(normalizedValue);
   const showEffort = options.levels.length > 0 || catalogPending;
   const [hoveredStop, setHoveredStop] = useState<string | null>(null);
@@ -312,198 +323,198 @@ export function ComposerModelMenu({
               <div className="px-2 py-2">
                 <ComposerEffortHeading
                   label={options.effortLabel}
-                  value={currentGroupSelected ? label : "—"}
+                  value={effortValue}
+                  empty={!thoughtSelected}
+                />
+              </div>
+            ) : codexEnabled ? (
+              <div className="block px-2 py-2" aria-disabled={sliderDisabled}>
+                <CodexEffortSlider
+                  heading={
+                    <ComposerEffortHeading
+                      label={options.effortLabel}
+                      value={effortValue}
+                      empty={!thoughtSelected}
+                      shortcut={options.effortShortcutLabel}
+                      ultra={codexUltra}
+                    />
+                  }
+                  levelCount={options.levels.length}
+                  value={Math.max(0, currentIndex)}
+                  ultra={codexUltra}
+                  fast={codexFast}
+                  showFastBolt={codexSettings.showFastBolt}
+                  showNoEffectNote={codexSettings.showNoEffectNote}
+                  disabled={sliderDisabled}
+                  fastLabel={intl.formatMessage({ id: "settings.appearance.codexEffort.fast" })}
+                  fastHint={intl.formatMessage({
+                    id: "settings.appearance.codexEffort.fastHint",
+                  })}
+                  noEffectNote={intl.formatMessage({
+                    id: "settings.appearance.codexEffort.noEffectInline",
+                  })}
+                  ultraWarning={intl.formatMessage({
+                    id: "settings.appearance.codexEffort.ultraWarning",
+                  })}
+                  onValueChange={selectSliderValue}
+                  onFastChange={(next) => setCodexEffortSliderSettings({ fastActive: next })}
                 />
               </div>
             ) : (
-              codexEnabled ? (
+              <div className="px-2 py-2">
+                <ComposerEffortHeading
+                  label={options.effortLabel}
+                  value={effortValue}
+                  empty={!thoughtSelected}
+                  shortcut={options.effortShortcutLabel}
+                />
                 <div
-                  className="block px-2 py-2"
-                  aria-disabled={sliderDisabled}
+                  className="composer-thought-slider relative h-8 w-full rounded-full"
+                  data-disabled={sliderDisabled}
                 >
-                  <CodexEffortSlider
-                    heading={
-                      <ComposerEffortHeading
-                        label={options.effortLabel}
-                        value={currentGroupSelected ? label : "—"}
-                        shortcut={options.effortShortcutLabel}
-                        ultra={codexUltra}
-                      />
-                    }
-                    levelCount={options.levels.length}
-                    value={Math.max(0, currentIndex)}
-                    ultra={codexUltra}
-                    fast={codexFast}
-                    showFastBolt={codexSettings.showFastBolt}
-                    showNoEffectNote={codexSettings.showNoEffectNote}
-                    disabled={sliderDisabled}
-                    fastLabel={intl.formatMessage({ id: "settings.appearance.codexEffort.fast" })}
-                    fastHint={intl.formatMessage({
-                      id: "settings.appearance.codexEffort.fastHint",
-                    })}
-                    noEffectNote={intl.formatMessage({
-                      id: "settings.appearance.codexEffort.noEffectInline",
-                    })}
-                    ultraWarning={intl.formatMessage({
-                      id: "settings.appearance.codexEffort.ultraWarning",
-                    })}
-                    onValueChange={selectSliderValue}
-                    onFastChange={(next) => setCodexEffortSliderSettings({ fastActive: next })}
-                  />
-                </div>
-              ) : (
-                <div className="px-2 py-2">
-                  <ComposerEffortHeading
-                    label={options.effortLabel}
-                    value={currentGroupSelected ? label : "—"}
-                    shortcut={options.effortShortcutLabel}
-                  />
                   <div
-                    className="composer-thought-slider relative h-8 w-full rounded-full"
-                    data-disabled={sliderDisabled}
+                    // 模型或档位目录变化时只重置视觉层，避免跨模型补间，同时保留 input 焦点。
+                    key={JSON.stringify([
+                      normalizedValue,
+                      group?.key,
+                      options.levels.map((level) => level.value),
+                    ])}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0"
                   >
                     <div
-                      // 模型或档位目录变化时只重置视觉层，避免跨模型补间，同时保留 input 焦点。
-                      key={JSON.stringify([
-                        normalizedValue,
-                        group?.key,
-                        options.levels.map((level) => level.value),
-                      ])}
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0"
+                      data-testid="composer-thought-track"
+                      data-progress={sliderFilled ? sliderProgress : 0}
+                      className="absolute inset-x-0 top-1 h-6 overflow-hidden rounded-full bg-foreground/10"
                     >
+                      {/* 外层 border 会包住绿色填充；描边放到底层，让选中区域完全覆盖它。 */}
+                      <div className="absolute inset-0 rounded-full border border-foreground/10" />
                       <div
-                        data-testid="composer-thought-track"
-                        data-progress={sliderFilled ? sliderProgress : 0}
-                        className="absolute inset-x-0 top-1 h-6 overflow-hidden rounded-full bg-foreground/10"
+                        className="composer-thought-slider-fill absolute inset-y-0 left-0 overflow-hidden rounded-full"
+                        data-max={sliderFilled && currentIndex === options.levels.length - 1}
+                        data-highspeed={highspeed && currentGroupSelected}
+                        style={{
+                          width: sliderFilled
+                            ? `calc(14px + (100% - 28px) * ${sliderProgress / 100})`
+                            : 0,
+                        }}
                       >
-                        {/* 外层 border 会包住绿色填充；描边放到底层，让选中区域完全覆盖它。 */}
-                        <div className="absolute inset-0 rounded-full border border-foreground/10" />
-                        <div
-                          className="composer-thought-slider-fill absolute inset-y-0 left-0 overflow-hidden rounded-full"
-                          data-max={sliderFilled && currentIndex === options.levels.length - 1}
-                          data-highspeed={highspeed && currentGroupSelected}
-                          style={{
-                            width: sliderFilled
-                              ? `calc(14px + (100% - 28px) * ${sliderProgress / 100})`
-                              : 0,
-                          }}
-                        >
-                          {sliderFilled &&
-                          currentIndex === options.levels.length - 1 &&
-                          !sliderDisabled ? (
-                            <div
-                              data-testid="composer-thought-bubbles"
-                              className="composer-thought-bubbles absolute inset-0"
-                            >
-                              {(highspeed ? HIGHSPEED_BUBBLES : EFFORT_BUBBLES).map(
-                                (bubble, index) => (
+                        {sliderFilled &&
+                        currentIndex === options.levels.length - 1 &&
+                        !sliderDisabled ? (
+                          <div
+                            data-testid="composer-thought-bubbles"
+                            className="composer-thought-bubbles absolute inset-0"
+                          >
+                            {(highspeed ? HIGHSPEED_BUBBLES : EFFORT_BUBBLES).map(
+                              (bubble, index) => (
+                                <span
+                                  key={index}
+                                  className="composer-thought-bubble absolute inset-x-0"
+                                  style={{
+                                    top: bubble.top,
+                                    animationDuration: `${bubble.duration}s`,
+                                    animationDelay: `${bubble.delay}s`,
+                                  }}
+                                >
                                   <span
-                                    key={index}
-                                    className="composer-thought-bubble absolute inset-x-0"
-                                    style={{
-                                      top: bubble.top,
-                                      animationDuration: `${bubble.duration}s`,
-                                      animationDelay: `${bubble.delay}s`,
-                                    }}
-                                  >
-                                    <span
-                                      className="block rounded-full bg-white"
-                                      style={{ width: bubble.size, height: bubble.size }}
-                                    />
-                                  </span>
-                                ),
-                              )}
-                            </div>
-                          ) : null}
-                        </div>
+                                    className="block rounded-full bg-white"
+                                    style={{ width: bubble.size, height: bubble.size }}
+                                  />
+                                </span>
+                              ),
+                            )}
+                          </div>
+                        ) : null}
                       </div>
-                      <div className="absolute inset-x-3.5 inset-y-0 flex items-center justify-between">
-                        {options.levels.map((level, index) => (
-                          <span
-                            key={level.value}
-                            data-composer-thought-stop
-                            data-filled={sliderFilled && index <= currentIndex}
-                            data-hovered={
-                              !sliderDisabled && hoveredStop === `${normalizedValue}:${level.value}`
-                            }
-                            className="composer-thought-slider-stop size-1 shrink-0 rounded-full"
-                          />
-                        ))}
-                      </div>
+                    </div>
+                    <div className="absolute inset-x-3.5 inset-y-0 flex items-center justify-between">
+                      {options.levels.map((level, index) => (
+                        <span
+                          key={level.value}
+                          data-composer-thought-stop
+                          data-filled={sliderFilled && index <= currentIndex}
+                          data-hovered={
+                            !sliderDisabled && hoveredStop === `${normalizedValue}:${level.value}`
+                          }
+                          className="composer-thought-slider-stop size-1 shrink-0 rounded-full"
+                        />
+                      ))}
+                    </div>
+                    {thoughtSelected ? (
                       <div
                         className="composer-thought-slider-thumb absolute top-0.5 size-7 rounded-full shadow-sm"
                         style={{ left: `calc((100% - 28px) * ${sliderProgress / 100})` }}
                       />
-                    </div>
-                    <input
-                      type="range"
-                      min={0}
-                      max={Math.max(0, options.levels.length - 1)}
-                      step={1}
-                      value={Math.max(0, currentIndex)}
-                      // 目录在调档后会短暂重读；原生 disabled 会移走焦点，后续方向键落到菜单。
-                      // 用 aria-disabled 保留焦点，等待期间通过事件与提交入口阻止交互。
-                      aria-disabled={sliderDisabled}
-                      aria-label={options.effortLabel}
-                      aria-valuetext={currentGroupSelected ? label : "—"}
-                      data-testid="composer-thought-slider"
-                      data-levels={JSON.stringify(options.levels.map((level) => level.value))}
-                      className="composer-thought-range absolute inset-0 m-0 h-8 w-full cursor-pointer appearance-none bg-transparent outline-none aria-disabled:cursor-default"
-                      onPointerDown={(event) => {
-                        // 拦截冒泡会让 Radix 的内部点击标记残留，导致第一次外部点击无法关闭菜单。
-                        if (sliderDisabled) event.preventDefault();
-                      }}
-                      onPointerLeave={() => setHoveredStop(null)}
-                      onPointerMove={(event) => {
-                        // 原生 range 覆盖圆点，用坐标反馈悬停，避免圆点截获拖拽事件。
-                        const rect = event.currentTarget.getBoundingClientRect();
-                        const trackWidth = rect.width - 28;
-                        const index = Math.round(
-                          ((event.clientX - rect.left - 14) / trackWidth) *
-                            (options.levels.length - 1),
-                        );
-                        const level = options.levels[index];
-                        const center =
-                          rect.left + 14 + (trackWidth * index) / (options.levels.length - 1);
-                        setHoveredStop(
-                          !sliderDisabled &&
-                            event.pointerType !== "touch" &&
-                            level &&
-                            Math.abs(event.clientX - center) <= 10
-                            ? `${normalizedValue}:${level.value}`
-                            : null,
-                        );
-                      }}
-                      onKeyDown={(event) => {
-                        if (sliderDisabled && !["Tab", "Escape"].includes(event.key))
-                          event.preventDefault();
-                      }}
-                      // 原因：缺失档位时 range 的物理位置仍为 0；Home 或点击首格不触发 change，
-                      // 必须在明确完成手势时接纳首格选择，不能把展示位置提前当成用户意图。
-                      onKeyUp={(event) => {
-                        if (
-                          [
-                            "Home",
-                            "End",
-                            "ArrowLeft",
-                            "ArrowRight",
-                            "ArrowUp",
-                            "ArrowDown",
-                            "PageUp",
-                            "PageDown",
-                          ].includes(event.key)
-                        )
-                          selectSliderValue(Number(event.currentTarget.value));
-                      }}
-                      onPointerUp={(event) => {
-                        selectSliderValue(Number(event.currentTarget.value));
-                      }}
-                      onChange={(event) => selectSliderValue(Number(event.currentTarget.value))}
-                    />
+                    ) : null}
                   </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={Math.max(0, options.levels.length - 1)}
+                    step={1}
+                    value={Math.max(0, currentIndex)}
+                    // 目录在调档后会短暂重读；原生 disabled 会移走焦点，后续方向键落到菜单。
+                    // 用 aria-disabled 保留焦点，等待期间通过事件与提交入口阻止交互。
+                    aria-disabled={sliderDisabled}
+                    aria-label={options.effortLabel}
+                    aria-valuetext={effortValue}
+                    data-testid="composer-thought-slider"
+                    data-levels={JSON.stringify(options.levels.map((level) => level.value))}
+                    className="composer-thought-range absolute inset-0 m-0 h-8 w-full cursor-pointer appearance-none bg-transparent outline-none aria-disabled:cursor-default"
+                    onPointerDown={(event) => {
+                      // 拦截冒泡会让 Radix 的内部点击标记残留，导致第一次外部点击无法关闭菜单。
+                      if (sliderDisabled) event.preventDefault();
+                    }}
+                    onPointerLeave={() => setHoveredStop(null)}
+                    onPointerMove={(event) => {
+                      // 原生 range 覆盖圆点，用坐标反馈悬停，避免圆点截获拖拽事件。
+                      const rect = event.currentTarget.getBoundingClientRect();
+                      const trackWidth = rect.width - 28;
+                      const index = Math.round(
+                        ((event.clientX - rect.left - 14) / trackWidth) *
+                          (options.levels.length - 1),
+                      );
+                      const level = options.levels[index];
+                      const center =
+                        rect.left + 14 + (trackWidth * index) / (options.levels.length - 1);
+                      setHoveredStop(
+                        !sliderDisabled &&
+                          event.pointerType !== "touch" &&
+                          level &&
+                          Math.abs(event.clientX - center) <= 10
+                          ? `${normalizedValue}:${level.value}`
+                          : null,
+                      );
+                    }}
+                    onKeyDown={(event) => {
+                      if (sliderDisabled && !["Tab", "Escape"].includes(event.key))
+                        event.preventDefault();
+                    }}
+                    // 原因：缺失档位时 range 的物理位置仍为 0；Home 或点击首格不触发 change，
+                    // 必须在明确完成手势时接纳首格选择，不能把展示位置提前当成用户意图。
+                    onKeyUp={(event) => {
+                      if (
+                        [
+                          "Home",
+                          "End",
+                          "ArrowLeft",
+                          "ArrowRight",
+                          "ArrowUp",
+                          "ArrowDown",
+                          "PageUp",
+                          "PageDown",
+                        ].includes(event.key)
+                      )
+                        selectSliderValue(Number(event.currentTarget.value));
+                    }}
+                    onPointerUp={(event) => {
+                      selectSliderValue(Number(event.currentTarget.value));
+                    }}
+                    onChange={(event) => selectSliderValue(Number(event.currentTarget.value))}
+                  />
                 </div>
-              )
+              </div>
             )}
           </>
         ) : null}

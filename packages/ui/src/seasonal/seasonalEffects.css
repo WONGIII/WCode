@@ -1,0 +1,362 @@
+/*
+ * 聊天框节日粒子特效的静态材质层。
+ * 规格：docs/ui/seasonal-composer-effects.md
+ * 分工：粒子场在输入框上方；壳内只有主题染色/流光与底部两角霜花；
+ * 顶部积雪带只属于冬雪/圣诞，挂在输入框上沿外侧。
+ */
+
+.seasonal-field-layer {
+  position: absolute;
+  pointer-events: none;
+  contain: strict;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 24%, #000 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 24%, #000 100%);
+}
+
+/* 左右再套一层渐隐：粒子、染色都不会在输入框两侧出现竖直硬边。 */
+.seasonal-field-inner {
+  position: absolute;
+  inset: 0;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    #000 16%,
+    #000 84%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(to right, transparent 0%, #000 16%, #000 84%, transparent 100%);
+}
+
+.seasonal-field-tint {
+  position: absolute;
+  inset: 0;
+  background: var(--seasonal-field-tint, transparent);
+}
+
+.seasonal-field-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* 输入框内部：只做染色与一层很淡的描边光，不画顶部积雪。 */
+.seasonal-shell-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.seasonal-shell-tint {
+  position: absolute;
+  inset: 0;
+  background: var(--seasonal-shell-tint, transparent);
+}
+
+.seasonal-shell-glow {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 26px -14px var(--seasonal-glow, transparent);
+  opacity: 0.72;
+}
+
+.seasonal-frost-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* 输入框上沿外侧的积雪带；向下覆盖 16px 以贴合输入框圆角，不再横向淡出。 */
+.seasonal-edge-layer {
+  position: absolute;
+  pointer-events: none;
+}
+
+.seasonal-edge-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* 元旦：香槟金 + 少量冷色纸屑。 */
+[data-seasonal-effect="new-year"] {
+  --seasonal-field-tint: radial-gradient(
+    130% 110% at 50% 105%,
+    rgb(255 216 140 / 12%) 0%,
+    rgb(255 216 140 / 0%) 68%
+  );
+  --seasonal-shell-tint: linear-gradient(
+    to bottom,
+    rgb(255 219 150 / 12%) 0%,
+    rgb(255 255 255 / 0%) 44%,
+    rgb(255 200 130 / 10%) 100%
+  );
+  --seasonal-glow: rgb(255 209 102 / 62%);
+  --seasonal-decor: #ffd166;
+}
+
+/* 春节：红金，壳体内侧偏暖。 */
+[data-seasonal-effect="spring-festival"] {
+  --seasonal-field-tint: radial-gradient(
+    140% 110% at 50% 105%,
+    rgb(255 112 88 / 12%) 0%,
+    rgb(255 190 90 / 5%) 46%,
+    rgb(255 190 90 / 0%) 72%
+  );
+  --seasonal-shell-tint: linear-gradient(
+    to bottom,
+    rgb(255 122 96 / 10%) 0%,
+    rgb(255 255 255 / 0%) 40%,
+    rgb(255 190 90 / 12%) 100%
+  );
+  --seasonal-glow: rgb(255 186 104 / 65%);
+  --seasonal-decor: #ffb27a;
+}
+
+/* 元宵：暖金灯火。 */
+[data-seasonal-effect="lantern-festival"] {
+  --seasonal-field-tint: radial-gradient(
+    130% 110% at 50% 105%,
+    rgb(255 186 104 / 13%) 0%,
+    rgb(255 186 104 / 0%) 66%
+  );
+  --seasonal-shell-tint: linear-gradient(
+    to bottom,
+    rgb(255 198 120 / 13%) 0%,
+    rgb(255 255 255 / 0%) 42%,
+    rgb(255 186 104 / 10%) 100%
+  );
+  --seasonal-glow: rgb(255 198 120 / 64%);
+  --seasonal-decor: #ffcb8a;
+}
+
+/* 情人节：粉色柔光。 */
+[data-seasonal-effect="valentine"] {
+  --seasonal-field-tint: radial-gradient(
+    120% 110% at 50% 108%,
+    rgb(255 150 180 / 13%) 0%,
+    rgb(255 150 180 / 0%) 68%
+  );
+  --seasonal-shell-tint: linear-gradient(
+    to bottom,
+    rgb(255 170 195 / 12%) 0%,
+    rgb(255 255 255 / 0%) 44%,
+    rgb(255 150 180 / 12%) 100%
+  );
+  --seasonal-glow: rgb(255 170 195 / 60%);
+  --seasonal-decor: #ffb3c8;
+}
+
+/* 清明：阴天青灰，几乎没有暖色。 */
+[data-seasonal-effect="qingming"] {
+  --seasonal-field-tint: linear-gradient(
+    to bottom,
+    rgb(160 185 190 / 7%) 0%,
+    rgb(160 185 190 / 0%) 72%
+  );
+  --seasonal-shell-tint: linear-gradient(
+    to bottom,
+    rgb(170 195 198 / 8%) 0%,
+    rgb(255 255 255 / 0%) 46%,
+    rgb(170 195 198 / 8%) 100%
+  );
+  --seasonal-glow: rgb(176 200 202 / 45%);
+  --seasonal-decor: #c9dad8;
+}
+
+/* 劳动节：春日花雨，淡彩。 */
+[data-seasonal-effect="may-day"] {
+  --seasonal-field-tint: radial-gradient(
+    120% 110% at 50% 106%,
+    rgb(255 205 150 / 12%) 0%,
+    rgb(255 205 150 / 0%) 72%
+  );
+  --seasonal-shell-tint: linear-gradient(
+    to bottom,
+    rgb(255 214 170 / 11%) 0%,
+    rgb(255 255 255 / 0%) 45%,
+    rgb(255 205 150 / 9%) 100%
+  );
+  --seasonal-glow: rgb(255 210 150 / 55%);
+  --seasonal-decor: #ffd6a8;
+}
+
+/* 端午：箬叶绿 + 一点水光。 */
+[data-seasonal-effect="dragon-boat"] {
+  --seasonal-field-tint: radial-gradient(
+    120% 110% at 50% 106%,
+    rgb(126 198 140 / 11%) 0%,
+    rgb(126 198 140 / 0%) 70%
+  );
+  --seasonal-shell-tint: linear-gradient(
+    to bottom,
+    rgb(140 205 150 / 10%) 0%,
+    rgb(255 255 255 / 0%) 45%,
+    rgb(126 198 140 / 10%) 100%
+  );
+  --seasonal-glow: rgb(140 205 150 / 55%);
+  --seasonal-decor: #a8dcb0;
+}
+
+/* 七夕：淡紫星河。 */
+[data-seasonal-effect="qixi"] {
+  --seasonal-field-tint:
+    linear-gradient(
+      114deg,
+      rgb(180 160 255 / 0%) 22%,
+      rgb(180 160 255 / 9%) 46%,
+      rgb(255 210 235 / 6%) 56%,
+      rgb(255 210 235 / 0%) 78%
+    ),
+    radial-gradient(120% 100% at 50% 100%, rgb(150 130 255 / 8%) 0%, rgb(150 130 255 / 0%) 72%);
+  --seasonal-shell-tint: linear-gradient(
+    115deg,
+    rgb(170 150 255 / 8%) 0%,
+    rgb(255 255 255 / 0%) 42%,
+    rgb(255 190 225 / 9%) 100%
+  );
+  --seasonal-glow: rgb(190 170 255 / 60%);
+  --seasonal-decor: #cdb8ff;
+}
+
+/* 中秋：月光金。 */
+[data-seasonal-effect="mid-autumn"] {
+  --seasonal-field-tint:
+    radial-gradient(70% 80% at 78% 20%, rgb(255 236 190 / 12%) 0%, rgb(255 236 190 / 0%) 70%),
+    radial-gradient(130% 110% at 50% 106%, rgb(246 196 83 / 10%) 0%, rgb(246 196 83 / 0%) 72%);
+  --seasonal-shell-tint: linear-gradient(
+    to bottom,
+    rgb(255 226 160 / 12%) 0%,
+    rgb(255 255 255 / 0%) 44%,
+    rgb(246 196 83 / 9%) 100%
+  );
+  --seasonal-glow: rgb(255 214 120 / 62%);
+  --seasonal-decor: #ffe0a0;
+}
+
+/* 国庆：红金纸屑与烟花。 */
+[data-seasonal-effect="national-day"] {
+  --seasonal-field-tint: radial-gradient(
+    140% 110% at 50% 105%,
+    rgb(255 96 96 / 11%) 0%,
+    rgb(255 209 102 / 5%) 48%,
+    rgb(255 209 102 / 0%) 74%
+  );
+  --seasonal-shell-tint: linear-gradient(
+    to bottom,
+    rgb(255 112 112 / 10%) 0%,
+    rgb(255 255 255 / 0%) 42%,
+    rgb(255 190 100 / 11%) 100%
+  );
+  --seasonal-glow: rgb(255 150 110 / 60%);
+  --seasonal-decor: #ffb08a;
+}
+
+/* 万圣节：南瓜橙 + 紫。 */
+[data-seasonal-effect="halloween"] {
+  --seasonal-field-tint: radial-gradient(
+    120% 110% at 50% 106%,
+    rgb(255 150 60 / 10%) 0%,
+    rgb(170 120 255 / 5%) 46%,
+    rgb(170 120 255 / 0%) 74%
+  );
+  --seasonal-shell-tint: linear-gradient(
+    to bottom,
+    rgb(255 160 80 / 9%) 0%,
+    rgb(255 255 255 / 0%) 42%,
+    rgb(180 130 255 / 9%) 100%
+  );
+  --seasonal-glow: rgb(255 165 90 / 55%);
+  --seasonal-decor: #ffb066;
+}
+
+/* 感恩节：琥珀秋色。 */
+[data-seasonal-effect="thanksgiving"] {
+  --seasonal-field-tint: radial-gradient(
+    130% 110% at 50% 106%,
+    rgb(224 138 60 / 12%) 0%,
+    rgb(224 138 60 / 0%) 70%
+  );
+  --seasonal-shell-tint: linear-gradient(
+    to bottom,
+    rgb(232 160 90 / 11%) 0%,
+    rgb(255 255 255 / 0%) 44%,
+    rgb(224 138 60 / 9%) 100%
+  );
+  --seasonal-glow: rgb(232 160 90 / 58%);
+  --seasonal-decor: #f2b878;
+}
+
+/* 圣诞：冷雪 + 暖灯。 */
+[data-seasonal-effect="christmas"] {
+  --seasonal-field-tint:
+    radial-gradient(90% 90% at 18% 30%, rgb(255 214 140 / 9%) 0%, rgb(255 214 140 / 0%) 62%),
+    radial-gradient(130% 110% at 50% 106%, rgb(150 205 255 / 10%) 0%, rgb(150 205 255 / 0%) 70%);
+  --seasonal-shell-tint: linear-gradient(
+    to bottom,
+    rgb(176 219 255 / 9%) 0%,
+    rgb(255 255 255 / 0%) 42%,
+    rgb(176 219 255 / 10%) 100%
+  );
+  --seasonal-glow: rgb(255 214 140 / 45%);
+  --seasonal-decor: #b3dcff;
+  --seasonal-frost: #8cc9f5;
+  --seasonal-edge: #8cc9f5;
+}
+
+/* 冬雪：AntiGravity 同款的冷蓝结冰。 */
+[data-seasonal-effect="winter-snow"] {
+  --seasonal-field-tint: radial-gradient(
+    120% 120% at 50% 105%,
+    rgb(150 205 255 / 11%) 0%,
+    rgb(150 205 255 / 0%) 65%
+  );
+  --seasonal-shell-tint: linear-gradient(
+    to bottom,
+    rgb(176 219 255 / 10%) 0%,
+    rgb(255 255 255 / 0%) 42%,
+    rgb(176 219 255 / 11%) 100%
+  );
+  --seasonal-glow: rgb(176 219 255 / 52%);
+  --seasonal-decor: #a6d3fa;
+  --seasonal-frost: #7db9ef;
+  --seasonal-edge: #7db9ef;
+}
+
+.dark [data-seasonal-effect="christmas"] {
+  --seasonal-shell-tint: linear-gradient(
+    to bottom,
+    rgb(160 210 255 / 7%) 0%,
+    rgb(0 0 0 / 0%) 42%,
+    rgb(160 210 255 / 8%) 100%
+  );
+  --seasonal-glow: rgb(255 220 150 / 34%);
+  --seasonal-frost: #b3dcff;
+  --seasonal-edge: #b3dcff;
+  --seasonal-decor: #b3dcff;
+}
+
+.dark [data-seasonal-effect="winter-snow"] {
+  --seasonal-shell-tint: linear-gradient(
+    to bottom,
+    rgb(160 210 255 / 7%) 0%,
+    rgb(0 0 0 / 0%) 42%,
+    rgb(160 210 255 / 9%) 100%
+  );
+  --seasonal-glow: rgb(170 215 255 / 34%);
+  --seasonal-frost: #a6d3fa;
+  --seasonal-edge: #a6d3fa;
+  --seasonal-decor: #a6d3fa;
+}
+
+.dark [data-seasonal-effect="qixi"] {
+  --seasonal-glow: rgb(190 170 255 / 50%);
+}

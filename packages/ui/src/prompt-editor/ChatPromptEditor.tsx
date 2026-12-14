@@ -76,6 +76,7 @@ export function ChatPromptEditor({
   promptHistory,
   className,
   shellClassName,
+  backgroundOverlay,
   avoidIosInputFocusZoom = false,
   compactPlaceholder = false,
   layout = "stacked",
@@ -141,6 +142,8 @@ export function ChatPromptEditor({
   promptHistory?: readonly string[];
   className?: string;
   shellClassName?: string;
+  /** 输入壳内部的纯装饰层（染色/流光），不承载交互，渲染在壳底色之上、内容之下。 */
+  backgroundOverlay?: ReactNode;
   avoidIosInputFocusZoom?: boolean;
   compactPlaceholder?: boolean;
   /**
@@ -425,9 +428,18 @@ export function ChatPromptEditor({
           isInline && "flex-row flex-wrap items-end gap-2 p-2",
           (isWorkspaceFileDropActive || isExternalFileDropActive) &&
             "border-brand bg-input-focused ring-1 ring-brand/30",
+          backgroundOverlay && "isolate",
           shellClassName,
         )}
       >
+        {backgroundOverlay ? (
+          // isolate + -z-10：装饰层在壳底色之上、正文和工具栏之下。
+          // 覆盖层不再自带圆角/overflow：直接由输入壳的 overflow-hidden + rounded-2xl 裁切，
+          // 避免两层裁切半径不一致导致霜花在四角露出方形边界。
+          <div className="pointer-events-none absolute inset-0 -z-10">
+            {backgroundOverlay}
+          </div>
+        ) : null}
         {draggingOverlayHint ? (
           <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-2xl bg-accent/55 backdrop-blur-sm">
             <div className="flex items-center gap-2 rounded-full border border-border bg-accent px-4 py-2 text-ui-base text-foreground shadow-sm">

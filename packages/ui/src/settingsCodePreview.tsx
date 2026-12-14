@@ -19,6 +19,7 @@ import {
 } from "@/settings/SettingsPageParts.js";
 import { getCodePreviewTheme } from "@/lib/codePreviewPreferences.js";
 import { CodexEffortSliderSection } from "@/settings/CodexEffortSliderSection.js";
+import { SeasonalEffectsSection } from "@/settings/SeasonalEffectsSection.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import type { CodePreviewSettings } from "@/store/index.js";
 import { THEME_MODES } from "@/settings/settingsPageConfig.js";
@@ -306,6 +307,9 @@ export function AppearanceSectionContent({
 
         {/* 推理档位滑块：默认关闭，关闭时不改变输入框原有表现。 */}
         <CodexEffortSliderSection />
+
+        {/* 节日聊天框特效：总开关 + 自动/手动效果选择。 */}
+        <SeasonalEffectsSection />
       </div>
     </>
   );

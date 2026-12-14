@@ -2748,3 +2748,11 @@ exceptions:
     rule: unmanaged-new-file
     paths: [packages/desktop/src/main/desktopWindowTransform.ts]
     reason: v4.2.0 已合入的 Linux 窗口缩放/拖动状态跟踪器（commit 3f367f4680），位于既有的 desktopWindowChrome.ts 同目录并仅由其调用以在非拖动期间移除外壳 clip-path；原提交漏登架构例外，不新增模块边界，接管整个 desktop 主进程目录不在本次开源同步范围内。
+  - id: seasonal-composer-effects-unmanaged-new-files
+    rule: unmanaged-new-file
+    paths:
+      - packages/ui/src/seasonal/**
+      - packages/ui/src/settings/SeasonalEffectsSection.tsx
+      - packages/ui/src/lib/seasonalEffectsSettings.ts
+      - packages/ui/src/hooks/useSeasonalEffectsSettings.ts
+    reason: 聊天框节日粒子特效是纯 renderer 装饰层（docs/ui/seasonal-composer-effects.md）：日期配置、粒子引擎、霜花绘制只被 v4 composer 引用；外观设置区块与 localStorage 偏好只服务这一功能，不跨模块、不写协议、不持有业务状态。为一次性装饰接管整个 ui 未受管模块不属于本次范围，故按目录登记例外。

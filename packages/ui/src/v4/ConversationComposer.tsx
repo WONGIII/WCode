@@ -117,6 +117,12 @@ import type { LexicalChatInputHandle } from "@/LexicalChatInput.js";
 import { ChatPromptEditor } from "@/prompt-editor/ChatPromptEditor.js";
 import { usePromptEditorDragState } from "@/prompt-editor/usePromptEditorDragState.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
+import {
+  SeasonalComposerEdge,
+  SeasonalComposerField,
+  SeasonalComposerInner,
+  useSeasonalComposerEffect,
+} from "@/seasonal/SeasonalComposerEffect.js";
 import { advanceComposerDraftRevision } from "@/v4/composer/composerDraftRevision.js";
 import type { AppSlashCommand } from "@/slashCommandHelpers.js";
 import { useOptionalServices } from "@/hooks/useServices.js";
@@ -679,6 +685,7 @@ function ConversationComposerImpl({
   }, []);
   const disabled = disabledProp || !remoteAvailable || targetSelectionPending;
   const { intl, locale } = useZCodeIntl();
+  const seasonalEffect = useSeasonalComposerEffect();
   const services = useOptionalServices();
   const conversationTelemetry = useScopedConversationTelemetrySupervisor({
     workspacePath,
@@ -3117,6 +3124,22 @@ function ConversationComposerImpl({
             onModelTransitionStart={handleHighspeedModelTransitionStart}
           />
         ) : null}
+        {/* 节日装饰只跟随普通输入壳；Highspeed 激活态有自己的材质，避免两层叠加。
+            粒子场与上沿积雪在输入框上方，壳内只保留染色、霜花与节日角饰。 */}
+        {seasonalEffect && !highspeedCard ? (
+          <>
+            <SeasonalComposerField
+              effect={seasonalEffect}
+              className="absolute inset-x-0 bottom-full h-[clamp(140px,24vh,280px)]"
+            />
+            {seasonalEffect.frost !== "none" ? (
+              <SeasonalComposerEdge
+                effect={seasonalEffect}
+                className="absolute inset-x-0 bottom-full h-11"
+              />
+            ) : null}
+          </>
+        ) : null}
         {contextHeader ? (
           // 旧 ChatViewComposer contextHeaderContent 同款包装（workspace 菜单 + Git 分支）。
           <div className="relative z-10 p-1.5 flex min-w-0 flex-wrap items-center gap-0">
@@ -3189,6 +3212,11 @@ function ConversationComposerImpl({
           submitControl={submitControlNode}
           layout={layout}
           className="p-0"
+          backgroundOverlay={
+            seasonalEffect && !highspeedCard ? (
+              <SeasonalComposerInner effect={seasonalEffect} />
+            ) : undefined
+          }
           shellClassName={
             highspeedCard
               ? "relative z-10 !rounded-none !border-0 !bg-transparent !transition-none hover:!border-transparent focus-within:!border-transparent focus-within:!bg-transparent"

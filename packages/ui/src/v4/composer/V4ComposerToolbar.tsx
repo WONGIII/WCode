@@ -1191,7 +1191,9 @@ function V4ComposerModelControlsImpl({
       providerMenu: {
         groups: planGroups,
         selectedKey: selectedPlanKey,
-        pending: connectionSwitch.pending || modelSelectionPending,
+        // 供应商行的 loading 只代表连接切换；模型/档位 ACK 的 modelSelectionPending
+        // 不能触发它，否则每次切模型或拖档位都会让供应商行和滑杆短暂变灰、闪一下。
+        pending: connectionSwitch.pending,
         // 团队目录查询不是用户的连接切换操作，不能把登录错误挂到 API 菜单。
         error: connectionSwitch.error,
         onSelect: (group) => {
@@ -1238,7 +1240,6 @@ function V4ComposerModelControlsImpl({
       planGroups,
       selectedPlanKey,
       connectionSwitch.pending,
-      modelSelectionPending,
       connectionSwitch.error,
       selectConnection,
       normalizedModelValue,
